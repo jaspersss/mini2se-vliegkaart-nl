@@ -1335,6 +1335,16 @@
         });
       }
 
+      // Defensieterreinen (altijd rood / forbidden)
+      for (const f of state.datasets.defensie.features || []) {
+        const p = f.properties || {};
+        features.push({
+          type: "Feature",
+          geometry: f.geometry,
+          properties: { ...p, layer_group: "Defensieterrein", render_status: "forbidden" }
+        });
+      }
+
       // NOTAMs (actief = altijd rood / forbidden)
       for (const f of state.datasets.notams.features || []) {
         const p = f.properties || {};
