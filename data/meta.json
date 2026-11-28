@@ -15,11 +15,6 @@
       "hash": "d77d6a95b17d91e9",
       "size_kb": 10573.0
     },
-    "natuurbeheerders.geojson": {
-      "features": 1224,
-      "hash": "869e4efdfe739a2b",
-      "size_kb": 1438.8
-    },
     "notams_actueel.geojson": {
       "features": 0,
       "hash": "0ab54887fa9ed0d1",
@@ -34,23 +29,23 @@
   "sources": {
     "godrone_luchtruim": {
       "count": 1008,
-      "last_attempt": "2026-11-28T11:44:33Z",
-      "last_success": "2026-11-28T11:44:33Z",
+      "last_attempt": "2026-11-28T12:55:51Z",
+      "last_success": "2026-11-28T12:55:51Z",
       "status": "ok"
     },
     "godrone_notams": {
       "count": 0,
-      "last_attempt": "2026-11-28T11:44:33Z",
-      "last_success": "2026-11-28T11:44:33Z",
+      "last_attempt": "2026-11-28T12:55:51Z",
+      "last_success": "2026-11-28T12:55:51Z",
       "status": "ok"
     },
     "natura2000": {
       "count": 209,
-      "last_attempt": "2026-11-28T11:44:33Z",
-      "last_success": "2026-11-28T11:44:33Z",
+      "last_attempt": "2026-11-28T12:55:51Z",
+      "last_success": "2026-11-28T12:55:51Z",
       "status": "ok"
     }
   },
-  "updated_at": "2026-11-28T11:44:33Z",
+  "updated_at": "2026-11-28T12:55:51Z",
   "warnings": []
 }
