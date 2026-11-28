@@ -40,7 +40,12 @@ def item(minutes, desc, title=""):
 
 
 def run(items, now_min):
-    st = {"incidents": [], "seen": {}, "geo_cache": {}}
+    st = {
+        "incidents": [],
+        "seen": {},
+        "geo_cache": {},
+        "retry": {},
+    }
     now = T0 + timedelta(minutes=now_min)
     ui.process_items(items, st, now, geocode)
     return st, ui.finalize(st, now)
@@ -217,7 +222,12 @@ check(
 check(out[0]["lat"] == round(out[0]["lat"], 3), "coördinaten ~100m afgerond")
 
 # --- Idempotent: dezelfde melding twee keer verwerken verandert niets
-st = {"incidents": [], "seen": {}, "geo_cache": {}}
+st = {
+    "incidents": [],
+    "seen": {},
+    "geo_cache": {},
+    "retry": {},
+}
 now = T0 + timedelta(minutes=10)
 its = [item(0, "Lifeliner naar Heideweg in Ede")]
 
