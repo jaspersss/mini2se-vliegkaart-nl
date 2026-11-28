@@ -1089,8 +1089,8 @@
       let hasN2000Hit = false;
       const managerNames = matchedManagers.map((m) => escapeHtml(m.mgr)).join(", ");
       const opstijgenLine = matchedManagers.length > 0
-        ? `<strong>Opstijgen:</strong> Verboden vanaf dit terrein (beheerder: ${managerNames}). Alleen toegestaan vanaf openbare wegen/grond buiten dit perceel.`
-        : `<strong>Opstijgen:</strong> Alleen vanaf openbare wegen/grond, of met toestemming van de grondeigenaar.`;
+        ? `<strong>Opstijgen:</strong> Verboden vanaf dit terrein (beheerder: ${managerNames}) zonder toestemming. Opstijgen vanaf een openbare weg of grond buiten dit perceel mag wél.`
+        : `<strong>Opstijgen:</strong> Toegestaan vanaf openbare wegen/grond; op privéterrein alleen met toestemming van de grondeigenaar.`;
 
       for (const feat of state.datasets.natura2000.features || []) {
         if (!feat.geometry) continue;
