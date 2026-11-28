@@ -216,6 +216,22 @@ def extract_street_place(desc: str) -> Optional[Tuple[str, str]]:
         street,
         flags=re.I,
     )
+
+    # Na verwijderen van het meldingstype kan nog een voorzetsel overblijven.
+    street = re.sub(
+        r"^(?:naar|op|bij|nabij|langs|aan)\s+",
+        "",
+        street,
+        flags=re.I,
+    )
+
+    # Een alleenstaande dienstnaam is geen straatnaam.
+    if re.fullmatch(
+        r"(?:politie|brandweer|ambulance|ambu(?:\s+\d+)?|meldkamer)",
+        street,
+        flags=re.I,
+    ):
+        return None
     # Strip hectometerpalen bijv. 'A1 Re 42,3' -> 'A1'
     street = RE_HMP.sub("", street).strip(" ,.-")
 
