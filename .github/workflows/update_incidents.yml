@@ -2,8 +2,8 @@ name: Update Hulpverlening Incidenten (P2000)
 
 on:
   schedule:
-    # Elke 5 minuten (GitHub-minimum). De RSS-feed bevat ~38 min historie, dus gemiste runs zijn op te vangen.
-    - cron: "*/5 * * * *"
+    # Elke 15 minuten (minder kans op GitHub cron-throttling dan */5; RSS bevat ~38 min historie)
+    - cron: "*/15 * * * *"
   workflow_dispatch:
   push:
     paths:
