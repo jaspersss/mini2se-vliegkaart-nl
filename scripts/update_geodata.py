@@ -189,6 +189,8 @@ def fetch_godrone_luchtruim_and_notams() -> Tuple[Dict[str, Any], Dict[str, Any]
                 continue
             p = feat.get("properties") or {}
             aid = str(p.get("airspaceId") or "")
+            if aid.startswith("LFR_nlils:"):
+                continue
             dcat = str(p.get("detailedCategory") or "")
             name = str(p.get("name") or "").strip()
 
