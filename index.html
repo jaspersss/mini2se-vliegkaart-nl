@@ -1087,9 +1087,10 @@
 
       // 5. Check Verrijkte Natura 2000-gebieden (incl. dynamische terreinbeheerder op dit punt)
       let hasN2000Hit = false;
-      const managerSummaryHtml = matchedManagers.length > 0
-        ? `<br><strong>Terreinbeheerder op dit punt:</strong> ${matchedManagers.map((m) => `${escapeHtml(m.mgr)} (${escapeHtml(m.naam)})`).join(", ")} — opstijgen/landen vanaf dit terrein niet toegestaan zonder toestemming.`
-        : "";
+      const managerNames = matchedManagers.map((m) => escapeHtml(m.mgr)).join(", ");
+      const opstijgenLine = matchedManagers.length > 0
+        ? `<strong>Opstijgen:</strong> Verboden vanaf dit terrein (beheerder: ${managerNames}). Alleen toegestaan vanaf openbare wegen/grond buiten dit perceel.`
+        : `<strong>Opstijgen:</strong> Alleen vanaf openbare wegen/grond, of met toestemming van de grondeigenaar.`;
 
       for (const feat of state.datasets.natura2000.features || []) {
         if (!feat.geometry) continue;
@@ -1099,13 +1100,19 @@
           const isForbidden = p.status === "forbidden" || p.stiltegebied === true;
           const st = isForbidden ? "forbidden" : (p.status || "caution");
           const lim = isForbidden ? 0 : (typeof p.max_height_m === "number" ? p.max_height_m : 120);
+          let bodyHtml = p.mini2se_toelichting || "Geen expliciet droneverbod in besluit, maar verstoring van fauna is strafbaar. Houd >50-100m afstand van vogels.";
+          if (/<strong>Opstijgen:<\/strong>[^<]*/i.test(bodyHtml)) {
+            bodyHtml = bodyHtml.replace(/<strong>Opstijgen:<\/strong>[^<]*/i, opstijgenLine);
+          } else {
+            bodyHtml += `<br>${opstijgenLine}`;
+          }
 
           escalateStatus(st, lim);
           findings.push({
             status: st,
             title: `Natura 2000: ${p.naam || "Natuurgebied"} (#${p.gebiedsnummer || "?"})`,
             tag: isForbidden ? "N2000 VERBOD • 0M" : "N2000 LET OP • ZORGPLICHT",
-            body: (p.mini2se_toelichting || "Geen expliciet droneverbod in besluit, maar verstoring van fauna is strafbaar. Houd >50-100m afstand van vogels en stijg niet op vanaf terrein van Staatsbosbeheer/Natuurmonumenten zonder toestemming.") + managerSummaryHtml,
+            body: bodyHtml,
             url: p.url || "https://www.natura2000.nl/gebieden",
             staatscourant_url: p.staatscourant_url || null
           });
