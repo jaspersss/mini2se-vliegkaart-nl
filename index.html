@@ -1055,10 +1055,30 @@
         }
       }
 
-      // 5. Check Verrijkte Natura 2000-gebieden
+      // 5a. Check Terreinbeheerder / Grondeigenaar (Staatsbosbeheer, Natuurmonumenten, etc.)
+      const seenManagers = new Set();
+      const matchedManagers = [];
+      for (const feat of state.datasets.natuurbeheerders.features || []) {
+        if (!feat.geometry) continue;
+        if (turf.booleanPointInPolygon(pt, feat)) {
+          const p = feat.properties || {};
+          const mgr = p.beheerder || "Natuurbeheerder";
+          if (seenManagers.has(mgr)) continue;
+          seenManagers.add(mgr);
+          matchedManagers.push({ mgr, naam: p.naam || mgr });
+        }
+      }
+
+      // 5. Check Verrijkte Natura 2000-gebieden (incl. dynamische terreinbeheerder op dit punt)
+      let hasN2000Hit = false;
+      const managerSummaryHtml = matchedManagers.length > 0
+        ? `<br><strong>Terreinbeheerder op dit punt:</strong> ${matchedManagers.map((m) => `${escapeHtml(m.mgr)} (${escapeHtml(m.naam)})`).join(", ")} — opstijgen/landen vanaf dit terrein niet toegestaan zonder toestemming.`
+        : "";
+
       for (const feat of state.datasets.natura2000.features || []) {
         if (!feat.geometry) continue;
         if (turf.booleanPointInPolygon(pt, feat)) {
+          hasN2000Hit = true;
           const p = feat.properties || {};
           const isForbidden = p.status === "forbidden" || p.stiltegebied === true;
           const st = isForbidden ? "forbidden" : (p.status || "caution");
@@ -1069,28 +1089,22 @@
             status: st,
             title: `Natura 2000: ${p.naam || "Natuurgebied"} (#${p.gebiedsnummer || "?"})`,
             tag: isForbidden ? "N2000 VERBOD • 0M" : "N2000 LET OP • ZORGPLICHT",
-            body: p.mini2se_toelichting || "Geen expliciet droneverbod in besluit, maar verstoring van fauna is strafbaar. Houd >50-100m afstand van vogels en stijg niet op vanaf terrein van Staatsbosbeheer/Natuurmonumenten zonder toestemming.",
+            body: (p.mini2se_toelichting || "Geen expliciet droneverbod in besluit, maar verstoring van fauna is strafbaar. Houd >50-100m afstand van vogels en stijg niet op vanaf terrein van Staatsbosbeheer/Natuurmonumenten zonder toestemming.") + managerSummaryHtml,
             url: p.url || "https://www.natura2000.nl/gebieden",
             staatscourant_url: p.staatscourant_url || null
           });
         }
       }
 
-      // 5a. Check Terreinbeheerder / Grondeigenaar (Staatsbosbeheer, Natuurmonumenten, etc.)
-      const seenManagers = new Set();
-      for (const feat of state.datasets.natuurbeheerders.features || []) {
-        if (!feat.geometry) continue;
-        if (turf.booleanPointInPolygon(pt, feat)) {
-          const p = feat.properties || {};
-          const mgr = p.beheerder || "Natuurbeheerder";
-          if (seenManagers.has(mgr)) continue;
-          seenManagers.add(mgr);
+      // Buiten Natura 2000: toon Terreinbeheerder wel als eigen kaart
+      if (!hasN2000Hit && matchedManagers.length > 0) {
+        for (const m of matchedManagers) {
           escalateStatus("caution");
           findings.push({
             status: "caution",
-            title: `Terreinbeheerder: ${escapeHtml(mgr)}`,
+            title: `Terreinbeheerder: ${escapeHtml(m.mgr)}`,
             tag: "OPSTIJGEN VERBODEN (GROND)",
-            body: `Dit perceel (${escapeHtml(p.naam || mgr)}) wordt beheerd door <strong>${escapeHtml(mgr)}</strong>. Opstijgen en landen vanaf hun terrein is niet toegestaan zonder toestemming. Overvliegen vanaf een openbare weg of grond buiten dit terrein is op basis van luchtruimregels wel mogelijk (tenzij er een vliegverbod geldt).`
+            body: `Dit perceel (${escapeHtml(m.naam)}) wordt beheerd door <strong>${escapeHtml(m.mgr)}</strong>. Opstijgen en landen vanaf hun terrein is niet toegestaan zonder toestemming. Overvliegen vanaf een openbare weg of grond buiten dit terrein is op basis van luchtruimregels wel mogelijk (tenzij er een vliegverbod geldt).`
           });
         }
       }
