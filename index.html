@@ -670,7 +670,8 @@
         natura2000: FALLBACK_NATURA2000,
         stiltegebieden: FALLBACK_STILTEGEBIEDEN,
         notams: FALLBACK_NOTAMS,
-        natuurbeheerders: { type: "FeatureCollection", features: [] }
+        natuurbeheerders: { type: "FeatureCollection", features: [] },
+        defensie: { type: "FeatureCollection", features: [] }
       },
       // Standaard startcoördinaat: Onze Lieve Vrouwetoren, Amersfoort (middelpunt van Nederland)
       inspectedLngLat: [5.3872, 52.1552],
@@ -1037,6 +1038,21 @@
               body: p.mini2se_toelichting || "Gecontroleerd luchtruim."
             });
           }
+        }
+      }
+
+      // 3b. Check Defensieterreinen (landuse=military uit OSM)
+      for (const feat of state.datasets.defensie.features || []) {
+        if (!feat.geometry) continue;
+        if (turf.booleanPointInPolygon(pt, feat)) {
+          const p = feat.properties || {};
+          escalateStatus("forbidden", 0);
+          findings.push({
+            status: "forbidden",
+            title: `Defensieterrein: ${escapeHtml(p.naam || "Militair terrein")}`,
+            tag: "DEFENSIE • NO-FLY 0M",
+            body: "Militair terrein (Defensie). Overvliegen en opstijgen is verboden op grond van de geldende NOTAM en luchtvaartwetgeving."
+          });
         }
       }
 
@@ -1737,13 +1753,14 @@
         } catch (_) {}
       }
 
-      const [luchtruim, natura2000, stiltegebieden, notams, hoogspanning, natuurbeheerders] = await Promise.all([
+      const [luchtruim, natura2000, stiltegebieden, notams, hoogspanning, natuurbeheerders, defensie] = await Promise.all([
         fetchGeoJSONIfChanged("luchtruim_mini2se.geojson", remoteMeta, FALLBACK_LUCHTRUIM),
         fetchGeoJSONIfChanged("natura2000_slim.geojson", remoteMeta, FALLBACK_NATURA2000),
         fetchGeoJSONIfChanged("stiltegebieden.geojson", remoteMeta, FALLBACK_STILTEGEBIEDEN),
         fetchGeoJSONIfChanged("notams_actueel.geojson", remoteMeta, FALLBACK_NOTAMS),
         fetchGeoJSONIfChanged("hoogspanning.geojson", remoteMeta, { type: "FeatureCollection", features: [] }),
-        fetchGeoJSONIfChanged("natuurbeheerders.geojson", remoteMeta, { type: "FeatureCollection", features: [] })
+        fetchGeoJSONIfChanged("natuurbeheerders.geojson", remoteMeta, { type: "FeatureCollection", features: [] }),
+        fetchGeoJSONIfChanged("defensie_terreinen.geojson", remoteMeta, { type: "FeatureCollection", features: [] })
       ]);
 
       state.datasets.luchtruim = luchtruim.data;
@@ -1751,6 +1768,7 @@
       state.datasets.stiltegebieden = stiltegebieden.data;
       state.datasets.notams = notams.data;
       state.datasets.natuurbeheerders = natuurbeheerders.data;
+      state.datasets.defensie = defensie.data;
 
       if (map.getSource("natuurbeheerders-source") && natuurbeheerders && natuurbeheerders.data) {
         map.getSource("natuurbeheerders-source").setData(natuurbeheerders.data);

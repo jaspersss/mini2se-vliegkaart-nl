@@ -1,5 +1,10 @@
 {
   "files": {
+    "defensie_terreinen.geojson": {
+      "features": 1822,
+      "hash": "36101f2e012d0403",
+      "size_kb": 601.9
+    },
     "hoogspanning.geojson": {
       "features": 4834,
       "hash": "0472488b2011daad",
