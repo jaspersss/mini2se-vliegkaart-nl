@@ -569,6 +569,8 @@
       <div class="legend-item"><span class="swatch swatch-green"></span> Geen kleur: geen beperking gevonden (o.a. CTR-zone 3 buitenring, tot 120m)</div>
       <div class="legend-item"><span class="swatch swatch-incident"></span> Actieve hulpverlening (traumaheli, GRIP, natuurbrand, drone): 2–4,5 km
         <label class="legend-toggle"><input type="checkbox" id="toggleIncidents"> aan</label></div>
+      <div class="legend-item"><span class="swatch" style="background:rgba(16,185,129,0.18);border:1.5px dashed #059669;"></span> Terreinbeheerder (SBB, Natuurmonumenten, e.d.): opstijgen verboden
+        <label class="legend-toggle"><input type="checkbox" id="toggleBeheerders"> aan</label></div>
       <div class="legend-item"><span class="swatch swatch-vlos"></span> ~500m-cirkel (richtlijn, VLOS blijft leidend)</div>
     </div>
   </aside>
@@ -659,6 +661,7 @@
     const savedDroneId = getPref("mini2se_selected_drone_id", "mini2se");
     const savedBasemap = getPref("mini2se_basemap_pdok", "true");
     const savedShowIncidents = getPref("mini2se_show_incidents", "true");
+    const savedShowBeheerders = getPref("mini2se_show_beheerders", "true");
 
     const state = {
       selectedDrone: DRONE_PROFILES.find((d) => d.id === savedDroneId) || DRONE_PROFILES[0],
@@ -666,7 +669,8 @@
         luchtruim: FALLBACK_LUCHTRUIM,
         natura2000: FALLBACK_NATURA2000,
         stiltegebieden: FALLBACK_STILTEGEBIEDEN,
-        notams: FALLBACK_NOTAMS
+        notams: FALLBACK_NOTAMS,
+        natuurbeheerders: { type: "FeatureCollection", features: [] }
       },
       // Standaard startcoördinaat: Onze Lieve Vrouwetoren, Amersfoort (middelpunt van Nederland)
       inspectedLngLat: [5.3872, 52.1552],
@@ -678,6 +682,7 @@
       simTimestamp: new Date(),
       usePdokBasemap: savedBasemap === "true",
       showIncidents: savedShowIncidents === "true",
+      showBeheerders: savedShowBeheerders === "true",
       incidentData: null
     };
 
@@ -1071,6 +1076,25 @@
         }
       }
 
+      // 5a. Check Terreinbeheerder / Grondeigenaar (Staatsbosbeheer, Natuurmonumenten, etc.)
+      const seenManagers = new Set();
+      for (const feat of state.datasets.natuurbeheerders.features || []) {
+        if (!feat.geometry) continue;
+        if (turf.booleanPointInPolygon(pt, feat)) {
+          const p = feat.properties || {};
+          const mgr = p.beheerder || "Natuurbeheerder";
+          if (seenManagers.has(mgr)) continue;
+          seenManagers.add(mgr);
+          escalateStatus("caution");
+          findings.push({
+            status: "caution",
+            title: `Terreinbeheerder: ${escapeHtml(mgr)}`,
+            tag: "OPSTIJGEN VERBODEN (GROND)",
+            body: `Dit perceel (${escapeHtml(p.naam || mgr)}) wordt beheerd door <strong>${escapeHtml(mgr)}</strong>. Opstijgen en landen vanaf hun terrein is niet toegestaan zonder toestemming. Overvliegen vanaf een openbare weg of grond buiten dit terrein is op basis van luchtruimregels wel mogelijk (tenzij er een vliegverbod geldt).`
+          });
+        }
+      }
+
       // 5b. Actieve hulpverlening
       for (const inc of getActiveIncidents(dateObj)) {
         const distKm = turf.distance(pt, turf.point([inc.lon, inc.lat]), { units: "kilometers" });
@@ -1296,6 +1320,27 @@
       map.addSource("zones-source", {
         type: "geojson",
         data: buildRenderableZonesGeoJSON(state.simTimestamp)
+      });
+
+      map.addSource("natuurbeheerders-source", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] }
+      });
+      map.addLayer({
+        id: "beheerders-fill",
+        type: "fill",
+        source: "natuurbeheerders-source",
+        minzoom: 10.5,
+        layout: { visibility: state.showBeheerders ? "visible" : "none" },
+        paint: { "fill-color": "#059669", "fill-opacity": 0.1 }
+      });
+      map.addLayer({
+        id: "beheerders-line",
+        type: "line",
+        source: "natuurbeheerders-source",
+        minzoom: 10.5,
+        layout: { visibility: state.showBeheerders ? "visible" : "none" },
+        paint: { "line-color": "#059669", "line-width": 1.5, "line-dasharray": [3, 2], "line-opacity": 0.75 }
       });
 
       map.addSource("incidents-source", {
@@ -1541,9 +1586,11 @@
       refreshEvaluationAndUI();
     });
 
+
     map.on("moveend", () => {
       refreshEvaluationAndUI();
     });
+
 
     function renderDetailsModal(findings) {
       const modalTitleEl = document.getElementById("detailsModalTitle");
@@ -1676,18 +1723,24 @@
         } catch (_) {}
       }
 
-      const [luchtruim, natura2000, stiltegebieden, notams, hoogspanning] = await Promise.all([
+      const [luchtruim, natura2000, stiltegebieden, notams, hoogspanning, natuurbeheerders] = await Promise.all([
         fetchGeoJSONIfChanged("luchtruim_mini2se.geojson", remoteMeta, FALLBACK_LUCHTRUIM),
         fetchGeoJSONIfChanged("natura2000_slim.geojson", remoteMeta, FALLBACK_NATURA2000),
         fetchGeoJSONIfChanged("stiltegebieden.geojson", remoteMeta, FALLBACK_STILTEGEBIEDEN),
         fetchGeoJSONIfChanged("notams_actueel.geojson", remoteMeta, FALLBACK_NOTAMS),
-        fetchGeoJSONIfChanged("hoogspanning.geojson", remoteMeta, { type: "FeatureCollection", features: [] })
+        fetchGeoJSONIfChanged("hoogspanning.geojson", remoteMeta, { type: "FeatureCollection", features: [] }),
+        fetchGeoJSONIfChanged("natuurbeheerders.geojson", remoteMeta, { type: "FeatureCollection", features: [] })
       ]);
 
       state.datasets.luchtruim = luchtruim.data;
       state.datasets.natura2000 = natura2000.data;
       state.datasets.stiltegebieden = stiltegebieden.data;
       state.datasets.notams = notams.data;
+      state.datasets.natuurbeheerders = natuurbeheerders.data;
+
+      if (map.getSource("natuurbeheerders-source") && natuurbeheerders && natuurbeheerders.data) {
+        map.getSource("natuurbeheerders-source").setData(natuurbeheerders.data);
+      }
 
       if (map.getSource("zones-source")) {
         map.getSource("zones-source").setData(buildRenderableZonesGeoJSON(state.simTimestamp));
@@ -1832,6 +1885,17 @@
       if (map.getLayer("incidents-line")) map.setLayoutProperty("incidents-line", "visibility", vis);
       if (map.getSource("incidents-source")) map.getSource("incidents-source").setData(buildIncidentCirclesGeoJSON(state.simTimestamp));
       refreshEvaluationAndUI();
+    });
+
+    const beheerdersToggle = document.getElementById("toggleBeheerders");
+    beheerdersToggle.checked = state.showBeheerders;
+    beheerdersToggle.parentElement.addEventListener("click", (e) => e.stopPropagation());
+    beheerdersToggle.addEventListener("change", () => {
+      state.showBeheerders = beheerdersToggle.checked;
+      setPref("mini2se_show_beheerders", String(state.showBeheerders));
+      const vis = state.showBeheerders ? "visible" : "none";
+      if (map.getLayer("beheerders-fill")) map.setLayoutProperty("beheerders-fill", "visibility", vis);
+      if (map.getLayer("beheerders-line")) map.setLayoutProperty("beheerders-line", "visibility", vis);
     });
 
     document.getElementById("btnToggleBasemap").addEventListener("click", () => {
