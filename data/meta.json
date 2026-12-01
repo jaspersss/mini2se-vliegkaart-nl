@@ -10,6 +10,11 @@
       "hash": "0472488b2011daad",
       "size_kb": 947.8
     },
+    "infra_lijnen.geojson": {
+      "features": 131024,
+      "hash": "b5f7b8f33a268f78",
+      "size_kb": 18889.8
+    },
     "luchtruim_mini2se.geojson": {
       "features": 932,
       "hash": "dbc0b40181ebd299",

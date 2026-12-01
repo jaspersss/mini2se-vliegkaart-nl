@@ -671,7 +671,8 @@
         stiltegebieden: FALLBACK_STILTEGEBIEDEN,
         notams: FALLBACK_NOTAMS,
         natuurbeheerders: { type: "FeatureCollection", features: [] },
-        defensie: { type: "FeatureCollection", features: [] }
+        defensie: { type: "FeatureCollection", features: [] },
+        infra: { type: "FeatureCollection", features: [] }
       },
       // Standaard startcoördinaat: Onze Lieve Vrouwetoren, Amersfoort (middelpunt van Nederland)
       inspectedLngLat: [5.3872, 52.1552],
@@ -1058,6 +1059,31 @@
             body: "Verboden te vliegen boven militaire objecten, terreinen en oefengebieden (landelijke NOTAM: \"Prohibited to fly over military objects/areas/installations\"). Opstijgen en overvliegen is verboden (0m)."
           });
         }
+      }
+
+      // 3c. Wettelijke afstandsbuffers spoor, snelweg & 80+ km/u-weg (50m bij A1/A2, 150m bij A3)
+      const infraLimitM = state.selectedDrone.openCat === "A3" ? 150 : 50;
+      const infraLabels = { motorway: "Snelweg / autoweg", road_80: "80+ km/u-weg", rail: "Actieve spoorlijn" };
+      const seenInfra = new Set();
+      for (const feat of state.datasets.infra.features || []) {
+        if (!feat.geometry) continue;
+        const p = feat.properties || {};
+        const itype = p.infra_type;
+        if (!itype || seenInfra.has(itype)) continue;
+        try {
+          const distM = turf.pointToLineDistance(pt, feat, { units: "meters" });
+          if (distM <= infraLimitM) {
+            seenInfra.add(itype);
+            const label = infraLabels[itype] || "Infrastructuur";
+            escalateStatus("forbidden", 0);
+            findings.push({
+              status: "forbidden",
+              title: `Wettelijke afstand: ${label}`,
+              tag: `INFRA • ${infraLimitM}M NO-FLY`,
+              body: `Op grond van de Regeling onbemande luchtvaartuigen (art. 11) moet je in Open Categorie ${state.selectedDrone.openCat} minimaal ${infraLimitM} meter horizontale afstand houden tot ${label.toLowerCase()}.`
+            });
+          }
+        } catch (_) {}
       }
 
       // 4. Check Provinciale Stiltegebieden
@@ -1820,14 +1846,15 @@
         } catch (_) {}
       }
 
-      const [luchtruim, natura2000, stiltegebieden, notams, hoogspanning, natuurbeheerders, defensie] = await Promise.all([
+      const [luchtruim, natura2000, stiltegebieden, notams, hoogspanning, natuurbeheerders, defensie, infra] = await Promise.all([
         fetchGeoJSONIfChanged("luchtruim_mini2se.geojson", remoteMeta, FALLBACK_LUCHTRUIM),
         fetchGeoJSONIfChanged("natura2000_slim.geojson", remoteMeta, FALLBACK_NATURA2000),
         fetchGeoJSONIfChanged("stiltegebieden.geojson", remoteMeta, FALLBACK_STILTEGEBIEDEN),
         fetchGeoJSONIfChanged("notams_actueel.geojson", remoteMeta, FALLBACK_NOTAMS),
         fetchGeoJSONIfChanged("hoogspanning.geojson", remoteMeta, { type: "FeatureCollection", features: [] }),
         fetchGeoJSONIfChanged("natuurbeheerders.geojson", remoteMeta, { type: "FeatureCollection", features: [] }),
-        fetchGeoJSONIfChanged("defensie_terreinen.geojson", remoteMeta, { type: "FeatureCollection", features: [] })
+        fetchGeoJSONIfChanged("defensie_terreinen.geojson", remoteMeta, { type: "FeatureCollection", features: [] }),
+        fetchGeoJSONIfChanged("infra_lijnen.geojson", remoteMeta, { type: "FeatureCollection", features: [] })
       ]);
 
       state.datasets.luchtruim = luchtruim.data;
@@ -1836,6 +1863,7 @@
       state.datasets.notams = notams.data;
       state.datasets.natuurbeheerders = natuurbeheerders.data;
       state.datasets.defensie = defensie.data;
+      state.datasets.infra = infra.data;
 
       // Primair: haal live NOTAMs rechtstreeks op bij GoDrone (CORS toegestaan);
       // bij fout/offline blijft data/notams_actueel.geojson actief als achtervang.
