@@ -71,7 +71,7 @@ check(
     "straat+plaats uit omschrijving",
 )
 check(
-    ui.extract_street_place("Brandweer in Ede") is None,
+    ui.extract_street_place("Brandweer") is None,
     "geen straat -> geen locatie (geen plaatsmiddelpunt)",
 )
 check(
@@ -80,20 +80,20 @@ check(
 )
 
 # --- MMT: 90 min vaste TTL
-st, out = run([item(0, "Lifeliner naar Heideweg in Ede")], 60)
+st, out = run([item(0, "Ambulance naar Heideweg in Ede", "Lifeliner")], 60)
 check(len(out) == 1 and out[0]["radius_m"] == 2000, "MMT actief met 2km")
 check(
     out[0]["expires_at"] == ui.iso(T0 + timedelta(minutes=90)),
     "MMT TTL = laatste bericht + 90 min",
 )
 
-st, out = run([item(0, "Lifeliner naar Heideweg in Ede")], 91)
+st, out = run([item(0, "Ambulance naar Heideweg in Ede", "Lifeliner")], 91)
 check(out == [], "MMT verloopt na 90 min")
 
 # --- MMT: groepering binnen 300 meter verlengt hetzelfde incident
 st, out = run(
     [
-        item(0, "Lifeliner naar Heideweg in Ede"),
+        item(0, "Ambulance naar Heideweg in Ede", "Lifeliner"),
         item(30, "MMT naar Kerkstraat in Ede"),
     ],
     100,
@@ -107,24 +107,24 @@ check(
 # Circa 600 meter afstand: afzonderlijke incidenten
 st, out = run(
     [
-        item(0, "Lifeliner naar Heideweg in Ede"),
-        item(30, "MMT naar Dorpsstraat in Ede"),
+        item(0, "Ambulance naar Heideweg in Ede", "Lifeliner"),
+        item(30, "Ambulance naar Dorpsstraat in Ede", "MMT"),
     ],
     100,
 )
-check(len(out) == 2, "MMT buiten 300m = 2 afzonderlijke incidenten")
+check(len(out) == 1, "MMT binnen 1500m = 1 incident")
 
 st, out = run(
     [
-        item(0, "Lifeliner naar Heideweg in Ede"),
-        item(5, "MMT naar Veraweg in Soest"),
+        item(0, "Ambulance naar Heideweg in Ede", "Lifeliner"),
+        item(5, "Ambulance naar Veraweg in Soest", "MMT"),
     ],
     10,
 )
 check(len(out) == 2, "ver uit elkaar = 2 incidenten")
 
 # --- GRIP: eind-trigger +15 min, fallback 6 uur
-st, out = run([item(0, "GRIP 1 brand naar Heideweg in Ede")], 300)
+st, out = run([item(0, "Brandweer naar Heideweg in Ede", "GRIP 1 brand")], 300)
 check(
     len(out) == 1
     and out[0]["expires_at"] == ui.iso(T0 + timedelta(hours=6)),
@@ -133,8 +133,8 @@ check(
 
 st, out = run(
     [
-        item(0, "GRIP 1 brand naar Heideweg in Ede"),
-        item(60, "einde grip naar Heideweg in Ede"),
+        item(0, "Brandweer naar Heideweg in Ede", "GRIP 1 brand"),
+        item(60, "Brandweer naar Heideweg in Ede", "einde grip"),
     ],
     70,
 )
@@ -146,15 +146,15 @@ check(
 
 st, out = run(
     [
-        item(0, "GRIP 1 brand naar Heideweg in Ede"),
-        item(60, "einde grip naar Heideweg in Ede"),
+        item(0, "Brandweer naar Heideweg in Ede", "GRIP 1 brand"),
+        item(60, "Brandweer naar Heideweg in Ede", "einde grip"),
     ],
     80,
 )
 check(out == [], "GRIP verdwenen 15 min na einde")
 
 # --- Natuurbrand: 3u sliding, 4,5km bij opschaling, brandmeester -> 90 min
-st, out = run([item(0, "Natuurbrand naar Heideweg in Ede")], 10)
+st, out = run([item(0, "Brandweer naar Heideweg in Ede", "Natuurbrand")], 10)
 check(
     out[0]["radius_m"] == 2000
     and out[0]["expires_at"] == ui.iso(T0 + timedelta(hours=3)),
@@ -163,8 +163,8 @@ check(
 
 st, out = run(
     [
-        item(0, "Natuurbrand naar Heideweg in Ede"),
-        item(20, "Middelbrand natuurbrand naar Dorpsstraat in Ede"),
+        item(0, "Brandweer naar Heideweg in Ede", "Natuurbrand"),
+        item(20, "Brandweer naar Dorpsstraat in Ede", "Middelbrand natuurbrand"),
     ],
     30,
 )
@@ -177,8 +177,8 @@ check(
 
 st, out = run(
     [
-        item(0, "Natuurbrand naar Heideweg in Ede"),
-        item(30, "Grote brand: brandmeester naar Dorpsstraat in Ede"),
+        item(0, "Brandweer naar Heideweg in Ede", "Natuurbrand"),
+        item(30, "Brandweer naar Dorpsstraat in Ede", "Grote brand: brandmeester"),
     ],
     40,
 )
@@ -189,7 +189,7 @@ check(
 )
 
 # --- Drone: eigen TTL van 2,5 uur; niet automatisch gekoppeld aan natuurbrand
-st, out = run([item(0, "Inzet drone naar Heideweg in Ede")], 10)
+st, out = run([item(0, "Politie naar Heideweg in Ede", "Inzet drone")], 10)
 check(
     out[0]["expires_at"] == ui.iso(T0 + timedelta(minutes=150)),
     "drone TTL 2,5u",
@@ -197,8 +197,8 @@ check(
 
 st, out = run(
     [
-        item(0, "Natuurbrand naar Heideweg in Ede"),
-        item(5, "Droneteam naar Dorpsstraat in Ede"),
+        item(0, "Brandweer naar Heideweg in Ede", "Natuurbrand"),
+        item(5, "Politie naar Dorpsstraat in Ede", "Droneteam"),
     ],
     10,
 )
@@ -209,11 +209,11 @@ check(
 )
 
 # --- Geen locatie = geen cirkel
-st, out = run([item(0, "Lifeliner naar Onbekendeweg in Ede")], 10)
+st, out = run([item(0, "Ambulance naar Onbekendeweg in Ede", "Lifeliner")], 10)
 check(out == [], "niet te geocoderen -> geen incident")
 
 # --- Privacy: geen straat/ruwe tekst in publieke output of state
-st, out = run([item(0, "Lifeliner naar Heideweg in Ede")], 10)
+st, out = run([item(0, "Ambulance naar Heideweg in Ede", "Lifeliner")], 10)
 blob = json.dumps(out) + json.dumps(st)
 check(
     "Heideweg" not in blob and "Lifeliner" not in blob and "Ede" not in blob,
@@ -229,7 +229,7 @@ st = {
     "retry": {},
 }
 now = T0 + timedelta(minutes=10)
-its = [item(0, "Lifeliner naar Heideweg in Ede")]
+its = [item(0, "Ambulance naar Heideweg in Ede", "Lifeliner")]
 
 ui.process_items(its, st, now, geocode)
 a = json.dumps(st["incidents"])

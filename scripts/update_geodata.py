@@ -28,6 +28,7 @@ gelaagde CTR-zones rond civiele luchthavens, laagvliegcorridors en live NOTAMs/T
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import logging
@@ -709,13 +710,32 @@ def fetch_hoogspanning_osm() -> Dict[str, Any]:
 
 
 def main() -> None:
-    logger.info("Start Mini2SE Vliegkaart NL GeoJSON data-pipeline (GoDrone ED-318 Gelaagde CTR's + PDOK Natura 2000)...")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--notams-only", action="store_true", help="Alleen live NOTAMs bijwerken (snel).")
+    args = parser.parse_args()
+
+    logger.info("Start Mini2SE Vliegkaart NL GeoJSON data-pipeline...")
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     meta_path = DATA_DIR / "meta.json"
     prev_meta = load_local_json(meta_path) if meta_path.exists() else {}
     prev_sources = prev_meta.get("sources") or {}
+
+    if args.notams_only:
+        _, notams_fc, godrone_ok = fetch_godrone_luchtruim_and_notams()
+        manifest_files = dict(prev_meta.get("files") or {})
+        manifest_files["notams_actueel.geojson"] = save_geojson_if_changed(DATA_DIR / "notams_actueel.geojson", notams_fc)
+        prev_sources["godrone_notams"] = {
+            "status": "ok" if godrone_ok else ("cached" if notams_fc.get("features") else "error"),
+            "last_attempt": now_iso,
+            "last_success": now_iso if godrone_ok else (prev_sources.get("godrone_notams") or {}).get("last_success"),
+            "count": len(notams_fc.get("features") or []),
+        }
+        meta_doc = {"updated_at": now_iso, "sources": prev_sources, "warnings": prev_meta.get("warnings") or [], "files": manifest_files}
+        meta_path.write_bytes(json.dumps(meta_doc, indent=2, sort_keys=True).encode("utf-8"))
+        logger.info("Snelle NOTAM-update klaar (godrone_ok=%s, count=%d).", godrone_ok, len(notams_fc.get("features") or []))
+        return
 
     luchtruim_fc, notams_fc, godrone_ok = fetch_godrone_luchtruim_and_notams()
     n2000_fc, n2000_ok = enrich_natura2000()

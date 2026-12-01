@@ -791,7 +791,7 @@
       };
     }
 
-    const MAX_NOTAM_AGE_HOURS = 6;
+    const MAX_NOTAM_AGE_HOURS = 14;
     function getDataFreshnessWarning() {
       const m = state.dataMeta;
       if (!m || !m.reachable) {
@@ -814,7 +814,7 @@
     }
 
     const INCIDENTS_URL = "https://raw.githubusercontent.com/jaspersss/mini2se-vliegkaart-nl/incidents-data/incidents.json";
-    const INCIDENT_MAX_FEED_AGE_HOURS = 6;
+    const INCIDENT_MAX_FEED_AGE_HOURS = 14;
     const INCIDENT_INFO = {
       mmt: "Actieve inzet van een traumahelikopter (MMT).",
       grip: "Actief GRIP-incident met meerdere hulpdiensten.",
@@ -1041,15 +1041,19 @@
         }
       }
 
-      // 3b. Check Defensieterreinen (landuse=military uit OSM)
+      // 3b. Check Defensieterreinen (landuse=military uit OSM, gededupliceerd op naam)
+      const seenDefensie = new Set();
       for (const feat of state.datasets.defensie.features || []) {
         if (!feat.geometry) continue;
         if (turf.booleanPointInPolygon(pt, feat)) {
           const p = feat.properties || {};
+          const dName = p.naam || "Militair terrein";
+          if (seenDefensie.has(dName)) continue;
+          seenDefensie.add(dName);
           escalateStatus("forbidden", 0);
           findings.push({
             status: "forbidden",
-            title: `Defensieterrein: ${escapeHtml(p.naam || "Militair terrein")}`,
+            title: `Defensieterrein: ${escapeHtml(dName)}`,
             tag: "DEFENSIE • NO-FLY 0M",
             body: "Verboden te vliegen boven militaire objecten, terreinen en oefengebieden (landelijke NOTAM: \"Prohibited to fly over military objects/areas/installations\"). Opstijgen en overvliegen is verboden (0m)."
           });
@@ -1752,6 +1756,52 @@
       return { data: fallbackData, fromCache: true };
     }
 
+    async function fetchLiveNotamsFromGoDrone() {
+      const apiKey = "hOrnXF_XuIOko8taj9VCi9MUNP4pXVkR_dN-3B8V0";
+      const tiles = [
+        [50.7, 52.2, 3.3, 5.4],
+        [50.7, 52.2, 5.4, 7.3],
+        [52.2, 53.6, 3.3, 5.4],
+        [52.2, 53.6, 5.4, 7.3]
+      ];
+      const byId = new Map();
+      const responses = await Promise.all(tiles.map(async ([s, n, w, e]) => {
+        const res = await fetch(`https://api.godrone.nl/v2/mapdata/geojson?n=${n}&s=${s}&e=${e}&w=${w}&is_Compact=false`, {
+          headers: { "Authorization": `X-AA-ApiKey ${apiKey}`, "Accept-Language": "nl-NL,nl;q=0.9" }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      }));
+      for (const fc of responses) {
+        for (const feat of fc.features || []) {
+          const g = feat.geometry;
+          if (!g || (g.type !== "Polygon" && g.type !== "MultiPolygon")) continue;
+          const p = feat.properties || {};
+          const aid = String(p.airspaceId || "");
+          if (!aid.startsWith("notam:")) continue;
+          const floorM = Number((p.altitudeFloor && p.altitudeFloor.meters) || 0);
+          if (floorM >= 120) continue;
+          const isTfr = p.detailedCategory === "class:tfr";
+          byId.set(aid, {
+            type: "Feature",
+            properties: {
+              id: aid,
+              naam: String(p.name || aid).trim(),
+              notam_code: String(p.designator || aid.replace("notam:", "")),
+              type: isTfr ? "NOTAM_TFR" : "NOTAM_WARN",
+              status: isTfr ? "forbidden" : "caution",
+              max_height_m: isTfr ? 0 : 120,
+              valid_from: p.operationalFrom || "2025-01-01T00:00:00Z",
+              valid_to: p.operationalTo || "2099-12-31T23:59:59Z",
+              mini2se_toelichting: String(p.name || aid).trim()
+            },
+            geometry: g
+          });
+        }
+      }
+      return { type: "FeatureCollection", name: "notams_live", features: [...byId.values()] };
+    }
+
     async function loadExternalGeoJSONData() {
       let remoteMeta = null;
       state.dataMeta = { reachable: false, sources: null };
@@ -1786,6 +1836,22 @@
       state.datasets.notams = notams.data;
       state.datasets.natuurbeheerders = natuurbeheerders.data;
       state.datasets.defensie = defensie.data;
+
+      // Primair: haal live NOTAMs rechtstreeks op bij GoDrone (CORS toegestaan);
+      // bij fout/offline blijft data/notams_actueel.geojson actief als achtervang.
+      fetchLiveNotamsFromGoDrone().then((liveNotams) => {
+        if (liveNotams && liveNotams.features) {
+          state.datasets.notams = liveNotams;
+          if (state.dataMeta && state.dataMeta.sources && state.dataMeta.sources.godrone_notams) {
+            state.dataMeta.sources.godrone_notams.status = "ok";
+            state.dataMeta.sources.godrone_notams.last_success = new Date().toISOString();
+          }
+          if (map.getSource("zones-source")) {
+            map.getSource("zones-source").setData(buildRenderableZonesGeoJSON(state.simTimestamp));
+          }
+          refreshEvaluationAndUI();
+        }
+      }).catch(() => {});
 
       if (map.getSource("natuurbeheerders-source") && natuurbeheerders && natuurbeheerders.data) {
         map.getSource("natuurbeheerders-source").setData(natuurbeheerders.data);
