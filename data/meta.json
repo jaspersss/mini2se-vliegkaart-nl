@@ -1,14 +1,19 @@
 {
   "files": {
+    "defensie_terreinen.geojson": {
+      "features": 1247,
+      "hash": "2996aa3f3eeceaf3",
+      "size_kb": 408.7
+    },
     "hoogspanning.geojson": {
       "features": 4834,
       "hash": "0472488b2011daad",
       "size_kb": 947.8
     },
     "luchtruim_mini2se.geojson": {
-      "features": 1008,
-      "hash": "42163271af46c73b",
-      "size_kb": 1476.5
+      "features": 932,
+      "hash": "dbc0b40181ebd299",
+      "size_kb": 1386.9
     },
     "natura2000_slim.geojson": {
       "features": 209,
