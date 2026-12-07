@@ -7,8 +7,8 @@
     },
     "luchtruim_mini2se.geojson": {
       "features": 1008,
-      "hash": "4fdfb66160ec3a6c",
-      "size_kb": 1476.5
+      "hash": "b6b0b66067e09f5b",
+      "size_kb": 1476.9
     },
     "natura2000_slim.geojson": {
       "features": 209,
@@ -29,23 +29,23 @@
   "sources": {
     "godrone_luchtruim": {
       "count": 1008,
-      "last_attempt": "2026-12-07T00:10:16Z",
-      "last_success": "2026-12-07T00:10:16Z",
+      "last_attempt": "2026-12-07T07:58:38Z",
+      "last_success": "2026-12-07T07:58:38Z",
       "status": "ok"
     },
     "godrone_notams": {
       "count": 0,
-      "last_attempt": "2026-12-07T02:01:27Z",
-      "last_success": "2026-12-07T02:01:27Z",
+      "last_attempt": "2026-12-07T07:58:38Z",
+      "last_success": "2026-12-07T07:58:38Z",
       "status": "ok"
     },
     "natura2000": {
       "count": 209,
-      "last_attempt": "2026-12-07T00:10:16Z",
-      "last_success": "2026-12-07T00:10:16Z",
+      "last_attempt": "2026-12-07T07:58:38Z",
+      "last_success": "2026-12-07T07:58:38Z",
       "status": "ok"
     }
   },
-  "updated_at": "2026-12-07T02:01:27Z",
+  "updated_at": "2026-12-07T07:58:38Z",
   "warnings": []
 }
