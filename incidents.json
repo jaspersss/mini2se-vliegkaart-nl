@@ -1,0 +1,14 @@
+{
+  "feed_ok": false,
+  "generated_at": "2026-12-12T09:52:13Z",
+  "incidents": [],
+  "last_feed_success": "2026-12-11T18:16:04Z",
+  "metrics": {
+    "geocoded": 0,
+    "processed": 0,
+    "received": 0,
+    "relevant": 0,
+    "retry_scheduled": 0,
+    "unlocated": 0
+  }
+}
