@@ -35,8 +35,8 @@
     },
     "godrone_notams": {
       "count": 0,
-      "last_attempt": "2026-12-18T06:31:11Z",
-      "last_success": "2026-12-18T06:31:11Z",
+      "last_attempt": "2026-12-18T13:15:05Z",
+      "last_success": "2026-12-18T13:15:05Z",
       "status": "ok"
     },
     "natura2000": {
@@ -46,6 +46,6 @@
       "status": "ok"
     }
   },
-  "updated_at": "2026-12-18T06:31:11Z",
+  "updated_at": "2026-12-18T13:15:05Z",
   "warnings": []
 }
