@@ -29,23 +29,23 @@
   "sources": {
     "godrone_luchtruim": {
       "count": 1008,
-      "last_attempt": "2026-12-21T16:51:08Z",
-      "last_success": "2026-12-21T16:51:08Z",
+      "last_attempt": "2026-12-21T23:33:01Z",
+      "last_success": "2026-12-21T23:33:01Z",
       "status": "ok"
     },
     "godrone_notams": {
       "count": 0,
-      "last_attempt": "2026-12-21T17:07:01Z",
-      "last_success": "2026-12-21T17:07:01Z",
+      "last_attempt": "2026-12-21T23:33:01Z",
+      "last_success": "2026-12-21T23:33:01Z",
       "status": "ok"
     },
     "natura2000": {
       "count": 209,
-      "last_attempt": "2026-12-21T16:51:08Z",
-      "last_success": "2026-12-21T16:51:08Z",
+      "last_attempt": "2026-12-21T23:33:01Z",
+      "last_success": "2026-12-21T23:33:01Z",
       "status": "ok"
     }
   },
-  "updated_at": "2026-12-21T17:07:01Z",
+  "updated_at": "2026-12-21T23:33:01Z",
   "warnings": []
 }
